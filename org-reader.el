@@ -177,6 +177,32 @@ and painted in the body when `org-reader-match-quotes' is non-nil."
   "Non-nil means paint body text that matches quotes in a highlights section."
   :type 'boolean)
 
+(defcustom org-reader-inline-images t
+  "Non-nil: show the buffer's image links inline while reading.
+Covers file: and attachment: links, including the local images that
+Org Web Clipper 0.7 saves, and images used as link descriptions."
+  :type 'boolean)
+
+(defcustom org-reader-image-max-width 640
+  "Widest inline image, in pixels, while reading (see `org-image-actual-width')."
+  :type 'integer)
+
+(defvar-local org-reader--images-shown nil
+  "Non-nil when `org-reader-mode' turned inline images on in this buffer.")
+
+(defun org-reader--show-images ()
+  (when (and org-reader-inline-images (display-graphic-p)
+             (not (bound-and-true-p org-inline-image-overlays)))
+    (setq-local org-image-actual-width (list org-reader-image-max-width))
+    (ignore-errors (org-display-inline-images t t))
+    (setq org-reader--images-shown t)))
+
+(defun org-reader--hide-images ()
+  (when org-reader--images-shown
+    (ignore-errors (org-remove-inline-images))
+    (kill-local-variable 'org-image-actual-width)
+    (setq org-reader--images-shown nil)))
+
 (defcustom org-reader-auto-enable-tags '("reader")
   "File tags that turn on `org-reader-mode' in `org-reader-maybe-enable'."
   :type '(repeat string))
@@ -1299,11 +1325,13 @@ Turns on a reading font and line spacing, centres the text
     (when org-reader-enable-center (org-reader-center-mode 1))
     (when org-reader-enable-focus (org-reader-focus-mode 1))
     (org-reader-refresh-highlights)
+    (org-reader--show-images)
     (add-hook 'after-change-functions #'org-reader--schedule-refresh nil t))
    (t
     (remove-hook 'after-change-functions #'org-reader--schedule-refresh t)
     (when (timerp org-reader--refresh-timer) (cancel-timer org-reader--refresh-timer))
     (org-reader--clear-quote-overlays)
+    (org-reader--hide-images)
     (org-reader-focus-mode -1)
     (org-reader-center-mode -1)
     (org-reader--teardown-display))))

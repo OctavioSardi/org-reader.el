@@ -315,5 +315,27 @@ Some plain words here.
       (should-not (text-property-any (point-min) (point-max) 'org-reader-fl t))
       (should-not (get-text-property (1- (point)) 'display)))))
 
+(ert-deftest org-reader-test-inline-images ()
+  "Reading mode shows image links inline (graphic frames only) and undoes it."
+  (with-temp-buffer
+    (org-mode)
+    (insert "* Clip\n[[file:attachments/x.png]]\n")
+    (let (shown removed)
+      (cl-letf (((symbol-function 'display-graphic-p) (lambda (&rest _) t))
+                ((symbol-function 'org-display-inline-images) (lambda (&rest a) (setq shown a)))
+                ((symbol-function 'org-remove-inline-images) (lambda (&rest _) (setq removed t))))
+        (org-reader-mode 1)
+        (should (equal shown '(t t)))
+        (should (equal org-image-actual-width (list org-reader-image-max-width)))
+        (org-reader-mode -1)
+        (should removed)
+        (should-not (local-variable-p 'org-image-actual-width))))
+    (let ((org-reader-inline-images nil) shown)
+      (cl-letf (((symbol-function 'display-graphic-p) (lambda (&rest _) t))
+                ((symbol-function 'org-display-inline-images) (lambda (&rest a) (setq shown t))))
+        (org-reader-mode 1)
+        (should-not shown)
+        (org-reader-mode -1)))))
+
 (provide 'org-reader-test)
 ;;; org-reader-test.el ends here
