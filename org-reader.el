@@ -4,7 +4,7 @@
 
 ;; Author: Octavio Sardi
 ;; Maintainer: Octavio Sardi
-;; URL: https://github.com/OctavioSardi/org-reader
+;; URL: https://github.com/OctavioSardi/org-reader.el
 ;; Version: 0.1.0
 ;; Package-Requires: ((emacs "29.1") (org "9.6"))
 ;; Keywords: outlines, wp, faces
@@ -58,7 +58,7 @@
   "Distraction-free reading of Org files, with coloured highlights."
   :group 'org
   :prefix "org-reader-"
-  :link '(url-link "https://github.com/OctavioSardi/org-reader"))
+  :link '(url-link "https://github.com/OctavioSardi/org-reader.el"))
 
 (defcustom org-reader-colors
   '(("yellow" . ?y) ("orange" . ?o) ("green" . ?g) ("aqua" . ?a)

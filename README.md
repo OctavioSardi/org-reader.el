@@ -68,7 +68,7 @@ No dependencies beyond Org. Needs Emacs 29.1+. MIT licensed.
 `packages.el`:
 
 ```elisp
-(package! org-reader :recipe (:host github :repo "OctavioSardi/org-reader"))
+(package! org-reader :recipe (:host github :repo "OctavioSardi/org-reader.el"))
 ```
 
 Or, for a local checkout, skip `packages.el` and use the load-path variant in
@@ -125,7 +125,7 @@ labels before that, mirror them:
 
 ```elisp
 (use-package org-reader
-  :vc (:url "https://github.com/OctavioSardi/org-reader")   ; or :load-path
+  :vc (:url "https://github.com/OctavioSardi/org-reader.el")   ; or :load-path
   :hook (org-mode . org-reader-maybe-enable)
   :custom (org-reader-font-family "Literata"))
 ```
