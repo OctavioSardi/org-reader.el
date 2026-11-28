@@ -1,9 +1,11 @@
 # Browser reader mode for Org Web Clipper: design note
 
-Status: proposal, not implemented. It belongs in the
-[org-web-clipper](https://github.com/OctavioSardi/org-web-clipper) extension,
-next to the existing highlighter, and pairs with `org-reader.el` on the Emacs
-side.
+Status: **implemented** in
+[Org Web Clipper v0.4.0](https://github.com/OctavioSardi/org-web-clipper/releases/tag/v0.4.0)
+(reader view, inline `[[hl:COLOR][…]][fn:: note]` marks through a pandoc Lua
+filter, the `:reader:` tag, the phone UI); see its README, section *Reader
+view*. This note is kept as the design record. It pairs with `org-reader.el`
+on the Emacs side.
 
 ## Goal
 

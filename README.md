@@ -178,7 +178,13 @@ GNU Emacs is an [[hl:green][extensible, customizable]][fn:: core idea] editor.
 
 ### What Org Web Clipper should emit
 
-Today the clipper records highlights only in a `Highlights` section (a quote
+Org Web Clipper 0.4.0 and later does this by default (*Highlights inside the
+clipped page: Org hl: links*): clips contain `[[hl:COLOR][…]][fn:: note]` in
+the body, standalone article clips get `#+filetags: :reader:` so they open in
+`org-reader-mode`, and colour labels are written as `- Color :: idea (green)`.
+The text below is the spec it follows.
+
+Before 0.4.0 the clipper recorded highlights only in a `Highlights` section (a quote
 block with `- Color :: LABEL`, a subheading with a colour tag, or a list item
 `- text (label)`). org-reader matches those quotes back into the body, which
 works well but is a heuristic: it finds the first occurrence and fails if the
@@ -258,7 +264,7 @@ make lint PACKAGE_LINT_DIR=/path/to/package-lint
 ## Related
 
 - [Org Web Clipper](https://github.com/OctavioSardi/org-web-clipper): clip pages, highlights and notes into Org.
-- [docs/browser-reader-mode.md](docs/browser-reader-mode.md): design note for a matching reader view in the browser extension.
+- [docs/browser-reader-mode.md](docs/browser-reader-mode.md): design note for the matching reader view, implemented in Org Web Clipper 0.4.0.
 
 ## License
 
