@@ -126,6 +126,26 @@ first quoted words, second quoted words and third quoted words.
                        '("blue" "yellow" "purple")))
         (should (equal (plist-get (car qs) :note) "my note"))))))
 
+(ert-deftest org-reader-test-annotation-style-no-double-paint ()
+  (org-reader-test-with "* P
+** Highlights
+#+begin_quote
+plain words here
+#+end_quote
+- Color :: purple
+** Annotations
+- /plain words here/ :: my note
+** Body
+Some plain words here.
+"
+    (let ((qs (org-reader-section-quotes)))
+      (should (equal (plist-get (cadr qs) :text) "/plain words here/"))
+      (should (equal (plist-get (cadr qs) :note) "my note")))
+    (org-reader-refresh-highlights)
+    (let ((hls (org-reader-highlights)))
+      (should (= 1 (length hls)))
+      (should (equal (plist-get (car hls) :color) "purple")))))
+
 (ert-deftest org-reader-test-quote-matching-across-markup ()
   (org-reader-test-with org-reader-test-clip
     (org-reader-refresh-highlights)

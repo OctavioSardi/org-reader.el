@@ -837,13 +837,17 @@ Each element is a plist (:text :color :note :scope-beg :scope-end
               ((looking-at "^-[ \t]+\\(.*\\)$")
                (let ((line (match-string-no-properties 1)) color note)
                  (unless (string-match-p "\\`[[:alpha:]]+[ \t]+::" line)
+                   ;; Annotation style: "- /quote/ :: note".
+                   (when (string-match "\\`\\(.*?\\)[ \t]+::[ \t]+\\(.*\\)\\'" line)
+                     (setq note (match-string 2 line)
+                           line (match-string 1 line)))
                    (when (string-match "[ \t]+(\\([^()]+\\))\\'" line)
                      (when (org-reader--resolve-color-loosely (match-string 1 line))
                        (setq color (match-string 1 line)
                              line (substring line 0 (match-beginning 0)))))
                    (save-excursion
                      (forward-line 1)
-                     (when (looking-at "^[ \t]+-[ \t]+\\(.*\\)$")
+                     (when (and (not note) (looking-at "^[ \t]+-[ \t]+\\(.*\\)$"))
                        (setq note (match-string-no-properties 1))))
                    (funcall add line color note)))))
              (forward-line 1))))))
@@ -855,18 +859,24 @@ Each element is a plist (:text :color :note :scope-beg :scope-end
     (when (and words (>= (length (apply #'concat words)) 3))
       (mapconcat #'regexp-quote words "[^[:alnum:]]+"))))
 
-(defun org-reader--find-quote (q)
-  "Return (BEG . END) of the body text matching highlight plist Q, or nil."
+(defun org-reader--find-quote (q &optional sections)
+  "Return (BEG . END) of the body text matching highlight plist Q, or nil.
+Matches inside SECTIONS, a list of (BEG . END) ranges of highlights
+sections, are skipped; by default only Q's own section is skipped."
   (let ((re (org-reader--quote-regexp (plist-get q :text)))
-        (case-fold-search nil))
+        (sections (or sections
+                      (list (cons (plist-get q :section-beg) (plist-get q :section-end)))))
+        (case-fold-search nil)
+        found)
     (when re
       (save-excursion
-        (or (progn (goto-char (plist-get q :scope-beg))
-                   (and (re-search-forward re (plist-get q :section-beg) t)
-                        (cons (match-beginning 0) (match-end 0))))
-            (progn (goto-char (plist-get q :section-end))
-                   (and (re-search-forward re (plist-get q :scope-end) t)
-                        (cons (match-beginning 0) (match-end 0)))))))))
+        (goto-char (plist-get q :scope-beg))
+        (while (and (not found) (re-search-forward re (plist-get q :scope-end) t))
+          (let ((b (match-beginning 0)) (e (match-end 0)))
+            (if-let* ((sec (seq-find (lambda (r) (and (< b (cdr r)) (> e (car r)))) sections)))
+                (goto-char (max e (cdr sec)))
+              (setq found (cons b e)))))))
+    found))
 
 (defun org-reader--clear-quote-overlays ()
   "Delete highlight overlays."
@@ -889,26 +899,34 @@ Each element is a plist (:text :color :note :scope-beg :scope-end
   (org-with-wide-buffer
    (org-reader--clear-quote-overlays)
    (when (or org-reader-match-quotes org-reader-paint-section-quotes)
-     (dolist (q (org-reader-section-quotes))
-       (when (and org-reader-paint-section-quotes (plist-get q :quote-beg))
-         (let ((ov (make-overlay (plist-get q :quote-beg)
-                                 (max (plist-get q :quote-beg) (1- (plist-get q :quote-end))))))
-           (overlay-put ov 'org-reader-section-hl t)
-           (overlay-put ov 'face (org-reader-color-face (plist-get q :color)))
-           (overlay-put ov 'evaporate t)))
-       (let ((m (and org-reader-match-quotes (org-reader--find-quote q))))
-         (when (and m (not (org-reader--inside-link-p (car m) (cdr m))))
-           (let ((ov (make-overlay (car m) (cdr m) nil t nil)))
-             (overlay-put ov 'org-reader-hl t)
-             (overlay-put ov 'org-reader-color (plist-get q :color))
-             (overlay-put ov 'org-reader-note (plist-get q :note))
+     (let* ((quotes (org-reader-section-quotes))
+            (sections (delete-dups
+                       (mapcar (lambda (q) (cons (plist-get q :section-beg)
+                                                 (plist-get q :section-end)))
+                               quotes))))
+       (dolist (q quotes)
+         (when (and org-reader-paint-section-quotes (plist-get q :quote-beg))
+           (let ((ov (make-overlay (plist-get q :quote-beg)
+                                   (max (plist-get q :quote-beg) (1- (plist-get q :quote-end))))))
+             (overlay-put ov 'org-reader-section-hl t)
              (overlay-put ov 'face (org-reader-color-face (plist-get q :color)))
-             (overlay-put ov 'evaporate t)
-             (overlay-put ov 'priority 10)
-             (overlay-put ov 'help-echo
-                          (concat (plist-get q :color) " highlight"
-                                  (when (plist-get q :note)
-                                    (concat ". Note: " (plist-get q :note))))))))))))
+             (overlay-put ov 'evaporate t)))
+         (let ((m (and org-reader-match-quotes (org-reader--find-quote q sections))))
+           (when (and m
+                      (not (org-reader--inside-link-p (car m) (cdr m)))
+                      (not (seq-some (lambda (ov) (overlay-get ov 'org-reader-hl))
+                                     (overlays-in (car m) (cdr m)))))
+             (let ((ov (make-overlay (car m) (cdr m) nil t nil)))
+               (overlay-put ov 'org-reader-hl t)
+               (overlay-put ov 'org-reader-color (plist-get q :color))
+               (overlay-put ov 'org-reader-note (plist-get q :note))
+               (overlay-put ov 'face (org-reader-color-face (plist-get q :color)))
+               (overlay-put ov 'evaporate t)
+               (overlay-put ov 'priority 10)
+               (overlay-put ov 'help-echo
+                            (concat (plist-get q :color) " highlight"
+                                    (when (plist-get q :note)
+                                      (concat ". Note: " (plist-get q :note)))))))))))))
 
 (defvar-local org-reader--refresh-timer nil)
 
